@@ -2,7 +2,7 @@
 
 Which agent, which task, which team spent what — and was it worth it?
 
-`agentfin` ingests token usage from your agent stack into an append-only
+`agentfin` ingests token usage from your agent stack into a
 SQLite ledger, attributes every event to a task/agent/team via rules,
 prices it from a YAML price book, and answers the Monday-morning question:
 *did the $4K spike come from a runaway agent or real work?* Then it goes
@@ -43,9 +43,9 @@ agentfin dashboard --out report.html            # static HTML, no server
    Cost is computed at ingest and stored as **integer micro-USD** (no float
    drift). SKUs with no price land in the **UNPRICED** bucket — loud in every
    report, never silently zero. `agentfin reprice` backfills once you add rates.
-4. **Ledger** — SQLite, append-only. Every event carries an idempotency key,
-   so re-ingesting the same file is a no-op (no double-counting). Corrections
-   are new events, never edits.
+4. **Ledger** — SQLite. Every event carries an idempotency key,
+   so re-ingesting the same file is a no-op (no double-counting). Priced rows
+   are never edited; `reprice` fills only NULL (unpriced) costs in place, once.
 5. **Analyze** — reports by agent/task/team/model, daily trends, robust
    anomaly detection (median/MAD, 14-day baseline minimum, 24h cooldown,
    probable-cause attached), budget burn-rate forecasts that alert *before*

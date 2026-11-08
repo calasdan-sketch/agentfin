@@ -384,7 +384,7 @@ def roi_compat_cmd(ctx):
     _roi_report(ctx)
 
 
-@main.command()
+@main.command("reconcile")
 @click.argument("invoice_csv", type=click.Path(exists=True))
 @click.pass_context
 def reconcile_cmd(ctx, invoice_csv):
@@ -406,7 +406,7 @@ def reconcile_cmd(ctx, invoice_csv):
     click.echo(f"total variance: ${result['total_variance_usd']:,.4f}")
 
 
-@main.command()
+@main.command("dashboard")
 @click.option("--out", default="agentfin-dashboard.html")
 @click.option("--days", default=30, type=int)
 @click.pass_context
