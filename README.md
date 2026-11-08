@@ -11,7 +11,7 @@ one step further: **cost-per-outcome and ROI** from outcomes you tag.
 ## Install
 
 ```bash
-pip install agentfin        # (when published)
+pip install agentfin
 # or from source:
 pip install -e ".[dev]"
 ```
