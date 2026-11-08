@@ -203,22 +203,28 @@ def trends(ctx, dimension, value, days):
 @click.option("--by", "dimension", type=click.Choice(sorted(reports.DIMENSIONS)),
               default="agent", show_default=True)
 @click.option("--days", default=45, type=int)
+@click.option("--json", "as_json", is_flag=True)
+@click.option("--fail-on-alert", is_flag=True, help="exit 1 if any alert (for cron)")
 @click.pass_context
-def detect_anomalies(ctx, dimension, days):
+def detect_anomalies(ctx, dimension, days, as_json, fail_on_alert):
     """Detect spend anomalies with probable cause."""
     conn = ledger.connect(ctx.obj["paths"]["db"])
     alerts = anomalies.detect(conn, dimension=dimension, days=days)
     conn.close()
-    if not alerts:
+    if as_json:
+        click.echo(json.dumps(alerts, indent=2, default=str))
+    elif not alerts:
         click.echo("no anomalies detected")
-        return
-    for a in alerts:
-        click.echo(
-            f"⚠ {a['scope']} on {a['day']}: {_money(ctx, a['spend_micro_usd'])} "
-            f"= {a['multiple']}x median baseline (z={a['z']})"
-        )
-        for c in a["probable_cause"][:3]:
-            click.echo(f"    · {c['task']}: {_money(ctx, c['cost_micro_usd'])}")
+    else:
+        for a in alerts:
+            click.echo(
+                f"⚠ {a['scope']} on {a['day']}: {_money(ctx, a['spend_micro_usd'])} "
+                f"= {a['multiple']}x median baseline (z={a['z']})"
+            )
+            for c in a["probable_cause"][:3]:
+                click.echo(f"    · {c['task']}: {_money(ctx, c['cost_micro_usd'])}")
+    if alerts and fail_on_alert:
+        ctx.exit(1)
 
 
 @main.command("alerts")
@@ -238,20 +244,31 @@ def alerts_cmd(ctx, dismiss):
 
 
 @main.group("budgets", invoke_without_command=True)
+@click.option("--json", "as_json", is_flag=True)
+@click.option("--fail-on-alert", is_flag=True, help="exit 1 if any alert (for cron)")
 @click.pass_context
-def budgets_grp(ctx):
+def budgets_grp(ctx, as_json, fail_on_alert):
     """Budget management. Bare `budgets` shows status (same as `budgets check`)."""
     if ctx.invoked_subcommand is None:
-        _budgets_check(ctx)
+        _budgets_check(ctx, as_json, fail_on_alert)
 
 
-def _budgets_check(ctx):
+def _budgets_check(ctx, as_json=False, fail_on_alert=False):
     """Show budget status with month-end forecast (alerts fire on forecast)."""
     conn = ledger.connect(ctx.obj["paths"]["db"])
     blist = budgets.load_budgets(ctx.obj["paths"]["budgets"])
     # check() is idempotent and persists alert state.
     results = budgets.check(conn, blist)
     conn.close()
+    if as_json:
+        click.echo(json.dumps(results, indent=2, default=str))
+    else:
+        _print_budgets(ctx, results)
+    if fail_on_alert and any(r["alert"] for r in results):
+        ctx.exit(1)
+
+
+def _print_budgets(ctx, results):
     if not results:
         click.echo("no budgets configured (see budgets.yaml, or `budgets set`)")
         return
@@ -269,10 +286,12 @@ def _budgets_check(ctx):
 
 
 @budgets_grp.command("check")
+@click.option("--json", "as_json", is_flag=True)
+@click.option("--fail-on-alert", is_flag=True, help="exit 1 if any alert (for cron)")
 @click.pass_context
-def budgets_check_cmd(ctx):
+def budgets_check_cmd(ctx, as_json, fail_on_alert):
     """Show budget status with month-end forecast."""
-    _budgets_check(ctx)
+    _budgets_check(ctx, as_json, fail_on_alert)
 
 
 @budgets_grp.command("set")

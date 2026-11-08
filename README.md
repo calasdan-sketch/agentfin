@@ -92,6 +92,12 @@ your invoice.
 budgets [check|set] · outcomes [tag|roi] · pricing import-litellm · reconcile ·
 reprice · dashboard · doctor`
 
+`budgets`, `budgets check` and `anomalies` take `--json` and
+`--fail-on-alert` (exit 1 if a budget is forecast over its alert threshold
+or an anomaly is reported; default exit 0). For cron. An anomaly already
+reported within its 24h cooldown is not reported again, so it does not fail
+the next run.
+
 `doctor` surfaces unpriced SKUs and unattributed events — the two things
 that silently ruin FinOps data. `init` refuses to overwrite existing config
 files unless `--force` is given. `outcome`/`roi` remain as hidden aliases
