@@ -66,7 +66,7 @@ def load_pricing(path: str | Path | None) -> dict[str, dict[str, float]]:
     p = Path(path)
     if not p.exists():
         return {}
-    data = yaml.safe_load(p.read_text()) or {}
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     return data.get("skus", {}) or {}
 
 

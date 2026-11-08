@@ -6,7 +6,7 @@ Which agent, which task, which team spent what — and was it worth it?
 SQLite ledger, attributes every event to a task/agent/team via rules,
 prices it from a YAML price book, and answers the Monday-morning question:
 *did the $4K spike come from a runaway agent or real work?* Then it goes
-one step further than every competitor: **cost-per-outcome and ROI**.
+one step further: **cost-per-outcome and ROI** from outcomes you tag.
 
 ## Install
 
@@ -84,7 +84,7 @@ for `outcomes tag` / `outcomes roi`.
 ## Development
 
 ```bash
-python -m pytest        # 37 tests
+python -m pytest
 ruff check agentfin/ tests/
 ```
 

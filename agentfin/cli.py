@@ -48,7 +48,7 @@ def _paths(db, config_dir):
 def _load_config(paths) -> dict:
     p = paths["config"]
     if p.exists():
-        return yaml.safe_load(p.read_text()) or {}
+        return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     return {}
 
 
@@ -101,7 +101,7 @@ def init(config_dir, force):
             "(use --force to overwrite)"
         )
     for name, content in files.items():
-        (cfg / name).write_text(content)
+        (cfg / name).write_text(content, encoding="utf-8")
     conn = ledger.connect(cfg / DEFAULT_DB)
     conn.close()
     click.echo(f"initialized agentfin in {cfg}")
@@ -409,7 +409,7 @@ def dashboard_cmd(ctx, out, days):
     blist = budgets.load_budgets(ctx.obj["paths"]["budgets"])
     html_doc = dashboard.generate(conn, blist, days=days)
     conn.close()
-    Path(out).write_text(html_doc)
+    Path(out).write_text(html_doc, encoding="utf-8")
     click.echo(f"wrote {out}")
 
 
