@@ -90,3 +90,65 @@ def format_usd(micro: int | None) -> str:
     if micro is None:
         return "UNPRICED"
     return f"${micro / 1_000_000:,.2f}"
+
+
+# LiteLLM per-token USD key -> agentfin per-1M-token rate key.
+_LITELLM_KEYS = {
+    "input_cost_per_token": "input",
+    "output_cost_per_token": "output",
+    "cache_read_input_token_cost": "cache_read",
+    "cache_creation_input_token_cost": "cache_write",
+}
+
+
+def import_litellm(
+    path: str | Path,
+    existing: dict[str, dict[str, float]],
+    pattern: str | None,
+    overwrite: bool,
+) -> tuple[dict[str, dict[str, float]], int, int]:
+    """Merge LiteLLM's model_prices_and_context_window.json into a price book.
+
+    SKU = ``<litellm_provider>:<model>`` (a leading ``provider/`` is dropped).
+    Returns (merged, added, skipped). Existing SKUs are kept unless
+    ``overwrite``; entries with no per-token price are skipped. Pure: neither
+    ``existing`` nor the file is modified.
+    """
+    import json
+    import re
+
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    merged = dict(existing)
+    added = skipped = 0
+    for model, entry in data.items():
+        if model == "sample_spec" or not isinstance(entry, dict):
+            continue  # LiteLLM's documentation template, not a model
+        if pattern and not re.search(pattern, model):
+            continue
+        rates = {
+            ours: round(float(entry[theirs]) * 1e6, 6)
+            for theirs, ours in _LITELLM_KEYS.items()
+            if entry.get(theirs) is not None
+        }
+        if "input" not in rates and "output" not in rates:
+            skipped += 1
+            continue
+        provider = entry.get("litellm_provider") or "unknown"
+        name = model.removeprefix(f"{provider}/")
+        sku = f"{provider}:{name}"
+        if sku in existing and not overwrite:
+            continue
+        merged[sku] = rates
+        added += 1
+    return merged, added, skipped
+
+
+def save_pricing(path: str | Path, skus: dict[str, dict[str, float]]) -> None:
+    """Write the price book back to pricing.yaml (comments are not preserved)."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(
+        "# agentfin pricing — USD per 1M tokens, keyed by exact SKU (provider:model).\n"
+        + yaml.safe_dump({"skus": skus}, sort_keys=True),
+        encoding="utf-8",
+    )

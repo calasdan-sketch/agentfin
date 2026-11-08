@@ -57,10 +57,26 @@ agentfin dashboard --out report.html            # static HTML, no server
 
 | file | purpose |
 |---|---|
-| `pricing.yaml` | exact-SKU USD/1M-token rates. Paste from the provider pricing page. |
+| `pricing.yaml` | exact-SKU USD/1M-token rates. Paste from the provider pricing page, or import them (below). |
 | `rules.yaml` | attribution rules, first match wins. |
 | `budgets.yaml` | monthly caps per team/agent with forecast-alert thresholds. |
 | `config.yaml` | display currency + FX (marked `*` as estimates), extra redact keys. |
+
+## Importing prices from LiteLLM
+
+```bash
+# download model_prices_and_context_window.json from the LiteLLM repo yourself, then:
+agentfin pricing import-litellm model_prices_and_context_window.json --match 'claude|gpt-4o'
+```
+
+Reads the local file only (no network). Per-token prices become USD per 1M
+tokens; cache read/write prices are included when the file has them. SKUs are
+named `<litellm_provider>:<model>`, so check they match the `provider:model`
+your ingested events use (`agentfin doctor` lists unpriced SKUs). Existing SKUs
+are kept unless `--overwrite`; entries with no token price (images, audio) are
+skipped and counted. Re-saving `pricing.yaml` drops its comments. The prices
+are a snapshot of LiteLLM's file, not the provider's page: reconcile against
+your invoice.
 
 ## Adapters
 
@@ -73,8 +89,8 @@ agentfin dashboard --out report.html            # static HTML, no server
 ## Commands
 
 `init [--force] · ingest · report · trends · anomalies (detect) · alerts ·
-budgets [check|set] · outcomes [tag|roi] · reconcile · reprice · dashboard ·
-doctor`
+budgets [check|set] · outcomes [tag|roi] · pricing import-litellm · reconcile ·
+reprice · dashboard · doctor`
 
 `doctor` surfaces unpriced SKUs and unattributed events — the two things
 that silently ruin FinOps data. `init` refuses to overwrite existing config

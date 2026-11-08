@@ -420,6 +420,35 @@ def dashboard_cmd(ctx, out, days):
     click.echo(f"wrote {out}")
 
 
+@main.group("pricing")
+def pricing_grp():
+    """Price book tools."""
+
+
+@pricing_grp.command("import-litellm")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--match", "pattern", default=None, help="only models matching this regex")
+@click.option("--overwrite", is_flag=True, help="replace rates of SKUs already in pricing.yaml")
+@click.pass_context
+def pricing_import_litellm_cmd(ctx, file, pattern, overwrite):
+    """Import rates from a downloaded LiteLLM model_prices_and_context_window.json.
+
+    Reads the local FILE only (no network). SKUs become <litellm_provider>:<model>.
+    """
+    path = ctx.obj["paths"]["pricing"]
+    existing = pricing.load_pricing(path)
+    try:
+        merged, added, skipped = pricing.import_litellm(file, existing, pattern, overwrite)
+    except (ValueError, AttributeError) as exc:
+        raise click.ClickException(f"{file}: not a LiteLLM price map ({exc})") from None
+    pricing.save_pricing(path, merged)
+    kept = sum(1 for k, v in existing.items() if merged.get(k) is v)
+    click.echo(
+        f"added {added}, kept {kept} existing, skipped {skipped} (no token price). "
+        f"Prices are a snapshot from {file}; verify against the provider page."
+    )
+
+
 @main.command()
 @click.pass_context
 def reprice(ctx):
