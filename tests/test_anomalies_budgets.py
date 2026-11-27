@@ -127,3 +127,24 @@ def test_budget_ok_when_under(tmp_path):
     results = budgets.check(conn, blist, now=now)
     conn.close()
     assert results[0]["alert"] is False
+
+
+def test_probable_cause_is_scoped_to_the_anomalous_agent(conn):
+    """A spike in agent A must not blame tasks that only agent B ran that day."""
+    _seed_daily(conn, "runner", 1_000_000, 20)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%dT12:00:00Z")
+    for key, agent, task, cost in [
+        ("s1", "runner", "retry-storm", 10_000_000),
+        ("s2", "other-agent", "unrelated-big-task", 50_000_000),
+    ]:
+        ledger.insert_event(conn, {
+            "idem_key": key, "ts": today, "provider": "openai", "model_raw": "gpt-4o",
+            "input_tokens": 0, "output_tokens": 0, "cost_micro_usd": cost,
+            "agent": agent, "team": "platform", "task": task,
+        })
+    conn.commit()
+    alerts = anomalies.detect(conn, dimension="agent", record=False)
+    runner = next(a for a in alerts if a["scope"] == "agent=runner")
+    tasks = [c["task"] for c in runner["probable_cause"]]
+    assert "retry-storm" in tasks
+    assert "unrelated-big-task" not in tasks

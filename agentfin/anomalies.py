@@ -88,7 +88,9 @@ def detect(
         alert_key = f"anomaly:{dimension}:{scope}"
         if not _cooldown_ok(conn, alert_key):
             continue
-        contributors = reports.top_contributors(conn, today_row["day"], by="task")
+        contributors = reports.top_contributors(
+            conn, today_row["day"], by="task", scope_dimension=dimension, scope_value=scope
+        )
         alert = {
             "scope": f"{dimension}={scope}",
             "day": today_row["day"],

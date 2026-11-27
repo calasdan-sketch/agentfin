@@ -94,16 +94,22 @@ def top_contributors(
     day: str,
     by: str = "agent",
     limit: int = 5,
+    scope_dimension: str | None = None,
+    scope_value: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Who drove spend on a given day — probable-cause for anomalies."""
+    """Who drove spend on a given day — probable-cause for anomalies.
+
+    Pass scope_dimension/scope_value to restrict to the anomalous scope only.
+    """
     if by not in DIMENSIONS:
         raise ValueError(f"unknown dimension: {by}")
+    extra, params = scope_filter(scope_dimension, scope_value)
     rows = conn.execute(
         f"""SELECT {by} AS dim, SUM(cost_micro_usd) AS cost_micro_usd,
                    COUNT(*) AS events
             FROM usage_events
-            WHERE substr(ts_utc, 1, 10) = ?
+            WHERE substr(ts_utc, 1, 10) = ? {extra}
             GROUP BY {by} ORDER BY cost_micro_usd DESC NULLS LAST LIMIT ?""",
-        (day, limit),
+        (day, *params, limit),
     ).fetchall()
     return [dict(r) for r in rows]

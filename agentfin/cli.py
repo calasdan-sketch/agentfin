@@ -114,6 +114,60 @@ def init(config_dir, force):
     click.echo(f"initialized agentfin in {cfg}")
 
 
+def _demo_lines(days: int = 20) -> list[str]:
+    """Deterministic synthetic usage: 3 teams, steady spend, one runaway agent on the last day."""
+    from datetime import datetime, timedelta, timezone
+
+    today = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    plan = [  # team, agent, task, provider, model, calls/day, input, output
+        ("platform", "claude-code", "pr-review", "anthropic", "claude-sonnet-4-5", 6, 9000, 900),
+        ("platform", "ci-bot", "triage", "openai", "gpt-4o-mini", 10, 3000, 300),
+        ("support", "helpdesk", "ticket-reply", "openai", "gpt-4o", 5, 2500, 500),
+    ]
+    out = []
+    for d in range(days):
+        ts = (today - timedelta(days=days - 1 - d)).isoformat()
+        for team, agent, task, prov, model, calls, tin, tout in plan:
+            n = calls + (d % 3)  # a little wobble so the baseline is not flat
+            for i in range(n):
+                out.append(json.dumps({
+                    "id": f"demo-{d}-{agent}-{i}", "ts": ts, "provider": prov, "model": model,
+                    "input_tokens": tin, "output_tokens": tout,
+                    "team": team, "agent": agent, "task": task,
+                }))
+        if d == days - 1:  # the Monday-morning surprise
+            for i in range(60):
+                out.append(json.dumps({
+                    "id": f"demo-spike-{i}", "ts": ts, "provider": "anthropic",
+                    "model": "claude-opus-4-1", "input_tokens": 60000, "output_tokens": 4000,
+                    "team": "platform", "agent": "claude-code", "task": "retry-storm",
+                }))
+    return out
+
+
+@main.command()
+def demo():
+    """See agentfin work on built-in synthetic data (touches no files of yours)."""
+    import tempfile
+
+    click.echo("agentfin demo: synthetic usage for 3 teams over 20 days. Not your data.")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        cfg, db, src = Path(tmp) / "cfg", str(Path(tmp) / "demo.db"), Path(tmp) / "usage.jsonl"
+        src.write_text(chr(10).join(_demo_lines()) + chr(10), encoding="utf-8")
+        base = ["--config-dir", str(cfg), "--db", db]
+        steps = [
+            (["init", "--config-dir", str(cfg)], None),
+            (base + ["ingest", str(src)], None),
+            (base + ["report", "--by", "team"], "Spend by team"),
+            (base + ["anomalies"], "Anomaly check (which agent caused the spike?)"),
+        ]
+        for args, title in steps:
+            if title:
+                click.echo(chr(10) + title + ":")
+            main.main(args=args, prog_name="agentfin", standalone_mode=False)
+    click.echo(chr(10) + "Next: agentfin init, then agentfin ingest your-usage.jsonl")
+
+
 @main.command()
 @click.argument("files", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--adapter", type=click.Choice(sorted(ADAPTERS)), default="jsonl")
@@ -170,6 +224,12 @@ def report(ctx, by, date_from, date_to, as_json):
     click.echo(f"{'dim':<28}{'cost':>14}{'events':>10}  notes")
     if currency != "USD":
         click.echo(f"(costs converted to {currency}; * = FX estimate, not accounting truth)")
+    if not rows:
+        click.echo(
+            "No usage ingested yet. Try `agentfin demo` to see a sample report, or "
+            "`agentfin init` then `agentfin ingest your-usage.jsonl`."
+        )
+        return
     click.echo("-" * 60)
     for r in rows:
         note = "UNPRICED events!" if r["unpriced_events"] else ""

@@ -19,6 +19,7 @@ pip install -e ".[dev]"
 ## 60-second start
 
 ```bash
+agentfin demo                                   # synthetic data, temp files, touches nothing of yours
 agentfin init                                   # scaffolds .agentfin/
 agentfin ingest --adapter provider usage.jsonl  # Anthropic/OpenAI-style records
 agentfin ingest --adapter gateway gateway.jsonl # calas-gateway ledger lines
@@ -88,7 +89,7 @@ your invoice.
 
 ## Commands
 
-`init [--force] · ingest · report · trends · anomalies (detect) · alerts ·
+`demo · init [--force] · ingest · report · trends · anomalies (detect) · alerts ·
 budgets [check|set] · outcomes [tag|roi] · pricing import-litellm · reconcile ·
 reprice · dashboard · doctor`
 
@@ -132,3 +133,5 @@ ruff check agentfin/ tests/
   Fine for a team cron job; not a multi-tenant SaaS backend.
 - **Outcome values are estimates.** `hours_saved × rate` is a model, not a
   bank deposit. ROI ranks tasks; don't put it in a 10-K.
+- **`demo` data is synthetic.** It is generated on the fly so you can see the
+  commands work; the numbers mean nothing about your spend.
