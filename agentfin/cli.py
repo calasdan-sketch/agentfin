@@ -10,6 +10,7 @@ import click
 import yaml
 
 from . import (
+    __version__,
     anomalies,
     attribution,
     budgets,
@@ -67,6 +68,7 @@ def _fx_convert(micro, currency, fx_rates) -> tuple[str, bool]:
 
 
 @click.group()
+@click.version_option(__version__, prog_name="agentfin")
 @click.option("--db", default=None, help="SQLite db path")
 @click.option("--config-dir", default=None, help="Config dir (pricing/rules/budgets)")
 @click.pass_context
@@ -193,9 +195,19 @@ def ingest(ctx, files, adapter, no_redact):
         no_redact=no_redact,
     )
     for f in files:
-        with open(f, encoding="utf-8") as fh:
-            for event in ADAPTERS[adapter].parse(fh):
-                ictx.emit(event)
+        n = 0
+        try:
+            with open(f, encoding="utf-8") as fh:
+                for n, event in enumerate(ADAPTERS[adapter].parse(fh), 1):
+                    ictx.emit(event)
+        except (ValueError, TypeError, AttributeError) as exc:
+            # ValueError covers bad JSON, bad numbers and bad timestamps.
+            conn.rollback()
+            conn.close()
+            raise click.ClickException(
+                f"{f}: {exc} (bad record after {n} good ones). "
+                "Nothing was ingested; fix the file and re-run."
+            ) from exc
     ictx.commit()
     conn.close()
     click.echo(
@@ -419,13 +431,13 @@ def _roi_report(ctx):
     if not rows:
         click.echo("no cost or outcome data yet")
         return
-    click.echo(f"{'task':<28}{'cost':>12}{'value':>12}{'roi':>10}")
-    click.echo("-" * 64)
+    click.echo(f"{'task':<28}{'cost':>12}{'value':>14}{'roi':>12}")
+    click.echo("-" * 66)
     for r in rows:
         roi_s = "∞" if r["roi"] == float("inf") else f"{r['roi']:.2f}x"
         click.echo(
             f"{r['task']:<28}{_money(ctx, r['cost_micro_usd']):>12}"
-            f"{_money(ctx, r['value_micro_usd']):>12}{roi_s:>10}"
+            f"{_money(ctx, r['value_micro_usd']):>14}{roi_s:>12}"
         )
 
 

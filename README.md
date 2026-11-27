@@ -70,7 +70,9 @@ agentfin dashboard --out report.html            # static HTML, no server
 
 1. **Ingest** — adapters normalize provider usage records into one canonical
    event: `{ts_utc, provider, model, tokens in/cache/out, task, agent, team}`.
-   Redaction runs *before* storage (prompts, keys, `sk-…` strings scrubbed).
+   Redaction runs *before* storage on each record's metadata (keys such as
+   `prompt`/`content`/`api_key`, and credential-looking strings such as `sk-…`).
+   It does not scan the agent, task or team tags: keep secrets out of those.
 2. **Attribute** — `rules.yaml` maps model/provider/metadata regexes to
    task/agent/team tags. Adapter-supplied tags win; defaults catch the rest.
 3. **Price** — `pricing.yaml` holds exact-SKU rates (USD per 1M tokens).
