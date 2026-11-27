@@ -1,5 +1,5 @@
 <!-- Image URLs are absolute on purpose: GitHub resolves relative paths, PyPI does not. -->
-![agentfin: Which AI agent spent what, and was it worth it.](https://raw.githubusercontent.com/calasdan-sketch/agentfin/main/docs/brand/agentfin-banner.png)
+![agentfin: Which AI agent spent what, and was it worth it.](https://raw.githubusercontent.com/calasdan-sketch/agentfin/master/docs/brand/agentfin-banner.png)
 
 **Agent FinOps: see which agent, task and team spent what on AI, and whether it was worth it.**
 
@@ -173,6 +173,6 @@ Limits up front, in plain words:
 
 ## Links
 
-- [Changelog](https://github.com/calasdan-sketch/agentfin/blob/main/CHANGELOG.md)
+- [Changelog](https://github.com/calasdan-sketch/agentfin/blob/master/CHANGELOG.md)
 - [Report a problem](https://github.com/calasdan-sketch/agentfin/issues)
 - License: MIT, Calas Automations Inc.

@@ -26,7 +26,7 @@ dev = ["pytest>=8.0", "ruff>=0.4"]
 Homepage = "https://calasautomations.com"
 Repository = "https://github.com/calasdan-sketch/agentfin"
 Issues = "https://github.com/calasdan-sketch/agentfin/issues"
-Changelog = "https://github.com/calasdan-sketch/agentfin/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/calasdan-sketch/agentfin/blob/master/CHANGELOG.md"
 
 [project.scripts]
 agentfin = "agentfin.cli:main"
