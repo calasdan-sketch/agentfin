@@ -71,6 +71,13 @@ def _fx_convert(micro, currency, fx_rates) -> tuple[str, bool]:
 @click.option("--config-dir", default=None, help="Config dir (pricing/rules/budgets)")
 @click.pass_context
 def main(ctx, db, config_dir):
+    """Agent FinOps: who spent what on AI agents, and was it worth it.
+
+    
+    First run:   agentfin demo        (synthetic data, touches none of yours)
+    Your data:   agentfin init, then agentfin ingest --adapter provider usage.jsonl
+    Then:        agentfin report --by team, agentfin anomalies, agentfin budgets
+    """
     # Windows pipes/redirects default to cp1252, which can't encode the
     # report glyphs (arrows, emoji); emit UTF-8 instead of crashing.
     for stream in (sys.stdout, sys.stderr):

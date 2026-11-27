@@ -1,12 +1,45 @@
-# agentfin — Agent FinOps: cost attribution & ROI
+<!-- Image URLs are absolute on purpose: GitHub resolves relative paths, PyPI does not. -->
+![agentfin: Which AI agent spent what, and was it worth it.](https://raw.githubusercontent.com/calasdan-sketch/agentfin/main/docs/brand/agentfin-banner.png)
 
-Which agent, which task, which team spent what — and was it worth it?
+**Agent FinOps: see which agent, task and team spent what on AI, and whether it was worth it.**
 
-`agentfin` ingests token usage from your agent stack into a
-SQLite ledger, attributes every event to a task/agent/team via rules,
-prices it from a YAML price book, and answers the Monday-morning question:
-*did the $4K spike come from a runaway agent or real work?* Then it goes
-one step further: **cost-per-outcome and ROI** from outcomes you tag.
+```bash
+pip install agentfin && agentfin demo
+```
+
+Needs Python 3.10 or newer. `demo` uses built-in synthetic data and temp files, so it touches nothing of yours.
+
+Real output from `agentfin demo` (the line naming the temp folder is left out; the numbers are synthetic and mean nothing about your spend):
+
+```text
+agentfin demo: synthetic usage for 3 teams over 20 days. Not your data.
+ingested 537 events (0 duplicates skipped, 0 unpriced)
+
+Spend by team:
+dim                                   cost    events  notes
+------------------------------------------------------------
+platform                            $77.77       418
+support                              $1.34       119
+
+Anomaly check (which agent caused the spike?):
+⚠ agent=claude-code on 2026-11-27: $72.28 = 254.97x median baseline (z=1199.11)
+    · retry-storm: $72.00
+    · pr-review: $0.28
+
+Next: agentfin init, then agentfin ingest your-usage.jsonl
+```
+
+- **Attributes every event.** Usage from your agent stack goes into a local SQLite ledger and is tagged to a task, agent and team by rules you control.
+- **Prices from your own price book.** Cost is stored as integer micro-USD. A model with no price shows up as UNPRICED in every report, never as zero.
+- **Tells a spike from real work.** Anomaly detection names the likely cause, budgets forecast month-end spend before you overrun, and tagged outcomes give cost-per-outcome and ROI.
+
+![PyPI](https://img.shields.io/pypi/v/agentfin)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Python](https://img.shields.io/pypi/pyversions/agentfin)
+
+---
+
+`agentfin` answers the Monday-morning question: *did the $4K spike come from a runaway agent or real work?* Read [Limitations](#limitations-read-before-trusting-the-numbers) before trusting the numbers.
 
 ## Install
 
@@ -113,6 +146,8 @@ ruff check agentfin/ tests/
 
 ## Limitations (read before trusting the numbers)
 
+Limits up front, in plain words:
+
 - **Prices are yours to maintain.** Model prices change; `pricing.yaml` is a
   snapshot. Totals are only as right as your price book — reconcile monthly.
 - **File-based ingest only.** v1 does not poll provider APIs; bring your own
@@ -135,3 +170,9 @@ ruff check agentfin/ tests/
   bank deposit. ROI ranks tasks; don't put it in a 10-K.
 - **`demo` data is synthetic.** It is generated on the fly so you can see the
   commands work; the numbers mean nothing about your spend.
+
+## Links
+
+- [Changelog](https://github.com/calasdan-sketch/agentfin/blob/main/CHANGELOG.md)
+- [Report a problem](https://github.com/calasdan-sketch/agentfin/issues)
+- License: MIT, Calas Automations Inc.
